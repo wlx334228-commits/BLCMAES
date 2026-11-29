@@ -49,6 +49,10 @@ results_prediction_model_quality_2D/
 results_prediction_model_quality_tests/
 results_prediction_refinement_2D/
 results_prediction_refinement_tests/
+results_sequential_quadratic_injection_2D/
+results_sequential_quadratic_injection_tests/
+results_standalone_surrogate_quality/
+results_standalone_surrogate_quality_tests/
 results_population_detail/
 results_prediction_comparison(1)/
 outputs/

@@ -7,6 +7,9 @@ function options = predictionInjectionOptions(BI)
 % candidatePolicy='auxiliary_only' replaces K normal candidates by K
 % private-stream auxiliary samples around the prediction, but never inserts
 % the prediction itself as an evaluated individual.
+% candidatePolicy='sequential_quadratic' (DU=2, K=2) injects the original
+% direct P1 and a second complete quadratic refitted around P1, without
+% generating random auxiliary candidates.
 
 % RL controls only the two auxiliary samples; it never writes CMA-ES state.
 options = struct('mode','A0','predictionInjectCount',NaN, ...
@@ -106,10 +109,12 @@ if any(strcmp(options.mode,{'B1','B2'})) && ...
         options.mode);
 end
 options.usesDirectPrediction = options.enabled && ...
-    strcmp(options.candidatePolicy,'direct_plus_auxiliary');
+    any(strcmp(options.candidatePolicy, ...
+        {'direct_plus_auxiliary','sequential_quadratic'}));
 options.usesAuxiliary = options.enabled && ...
     (strcmp(options.candidatePolicy,'auxiliary_only') || ...
-     options.predictionInjectCount >= 2);
+     (strcmp(options.candidatePolicy,'direct_plus_auxiliary') && ...
+      options.predictionInjectCount >= 2));
 validateattributes(options.logEnabled,{'logical','numeric'},{'scalar','binary'});
 options.logEnabled = logical(options.logEnabled) || options.enabled;
 validateattributes(options.startGeneration,{'numeric'}, ...
@@ -261,6 +266,12 @@ if options.usesPrediction || options.logEnabled
              '(5+5), or (10+10).']);
     end
 end
+if strcmp(options.candidatePolicy,'sequential_quadratic')
+    assert(options.predictionInjectCount == 2 && BI.u_dim == 2 && ...
+        strcmp(options.predictionModelType,'quadratic') && ~options.rlEnabled, ...
+        'BLCMAES:PredictionInjectionOption', ...
+        'sequential_quadratic requires DU=2, K=2, the original quadratic, and no RL.');
+end
 if strcmp(options.predictionModelType,'neural_mlp') && BI.u_dim ~= 2
     error('BLCMAES:PredictionInjectionScope', ...
         ['The first neural prediction model is intentionally limited to ' ...
@@ -338,10 +349,12 @@ switch policy
         policy = 'direct_plus_auxiliary';
     case {'auxiliary_only','aux_only'}
         policy = 'auxiliary_only';
+    case 'sequential_quadratic'
+        policy = 'sequential_quadratic';
     otherwise
         error('BLCMAES:PredictionInjectionOption', ...
             ['candidatePolicy must be ''direct_plus_auxiliary'' or ' ...
-             '''auxiliary_only''.']);
+             '''auxiliary_only'' or ''sequential_quadratic''.']);
 end
 end
 

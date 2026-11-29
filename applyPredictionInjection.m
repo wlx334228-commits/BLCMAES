@@ -21,6 +21,11 @@ if options.predictionInjectCount > populationSize
 end
 upper = rawUpper;
 lower = rawLower;
+if strcmp(options.candidatePolicy,'sequential_quadratic')
+    [upper,lower,entry] = applySequentialQuadraticInjection( ...
+        CMA,rawUpper,rawLower,generation,BI,options,state);
+    return;
+end
 entry = createEntry(CMA,rawUpper,rawLower,generation,BI,options);
 
 if ~options.enabled || generation <= options.startGeneration || ...

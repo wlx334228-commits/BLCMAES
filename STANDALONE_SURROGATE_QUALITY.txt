@@ -1,0 +1,69 @@
+独立代理模型预测质量实验（原版本与旧结果保留）
+
+正确性测试：
+    testStandaloneSurrogateQuality
+
+正式实验：SMD1--SMD8，(2+3)维，每题10个独立A0主运行：
+    runSMDStandaloneSurrogateComparison
+
+指定目录、次数、问题、维度：
+    runSMDStandaloneSurrogateComparison('D:\BLCMAES\my_model_quality',10,1:8,5)
+    runSMDStandaloneSurrogateComparison([],10,1:8,10)  % 后续(5+5)
+    runSMDStandaloneSurrogateComparison([],10,1:8,20)  % 后续(10+10)
+
+四种记录：
+QP-Original：完全沿用原完整二次曲面、负定Hessian、解析驻点与边界修复。
+QP-Local：使用同一个解析点，只加入公共局部区域的有效性检查。
+RBF-Local：三次r^3 RBF、线性尾项与原有正则化；在公共局部区域寻优。
+GPR-Local：fitrgp Matérn 5/2、原固定噪声与超参数拟合规则；只优化预测均值。
+
+公共区域=以原搜索参考位置为中心的归一化半径<=1球，与变量边界的交集。
+QP-Original在球外仍保留真实旁路评价，球外点不投影到球内。
+QP在球内时Original与Local共用一次相同条件下的真实评价，逐条记录复用关系。
+因此各模型标签的真实评价计数相加等于实际开销，而Local复用评价的次数不会重复计费。
+QP-Original不是“共同局部区域内”的公平对照；这种公平比较应使用QP-Local。
+
+原UF越大越好；RBF/GPR学习原最小化目标F=-UF，使用fmincon最小化F。
+两个模型共用200个候选位置，按各自预测值排序，依次选择5个至少相隔0.05
+归一化距离的起点；使用相同SQP、解析梯度、每起点60步/250函数评价上限。
+记录粗筛最佳预测F、局部优化最佳预测F及实际代理寻优评价次数。
+若粗筛位置优于已收敛局部解，则保留其更小的预测F并记录coarse_candidate_retained。
+所有局部优化均不收敛时标记失败，不以未收敛点进行真实评价。
+代理值改善不等于真实质量改善：本轮没有额外真实评价粗筛点。
+GPR核矩阵均值快速计算与fitrgp原生预测不一致时，改用同一已拟合GP的
+原生predict均值并记录native_GP_mean_fallback；不改变核或超参数。
+
+建模核心predictLocalSurrogateCandidates只接收已选样本、UF、参考位置、
+区域/边界、模型参数及原QP拟合结果，不访问CMA-ES参数或真实目标函数。
+BL适配器在外部复用原历史选择和已隔离下层求解接口。
+DU=2：最近10代最近40样本；DU=5/10：沿用原全历史最近100/300样本。
+本轮不修改这些筛选规则；高维仅可配置，不默认运行。
+
+时序：第t代真实评价与更新完成后（t>=10），用截至t的历史为t+1生成点；
+与真实到达的t+1正常种群比较。最后无后继种群的状态不伪造对照。
+RBF/GPR独立建模，不以QP负定Hessian通过为前提。
+先保存完整A0主运行，预测点的额外真实评价全部在主运行完成后执行。
+每次诊断前后恢复随机数状态、UFE和LFE；不更新主档案、精英或缓存。
+每个主运行与同种子关闭捕获的A0逐项比较，并验证最终RNG相同。
+这份额外隔离检查的真实评价开销也单独列出，不混入主运行或旁路计数。
+
+默认目录：results_standalone_surrogate_quality/DU2_DL3_local_ball_SMD1_2_3_4_5_6_7_8_10runs
+surrogate_quality_details.csv：逐代四种记录。
+surrogate_quality_runSummary.csv/.mat：独立运行汇总。
+surrogate_quality_summary.csv/.mat：跨运行汇总，先按运行统计再取均值/中位数。
+surrogate_quality_stageSummary.csv/.mat：事后阶段分析。
+surrogate_quality_pairwiseRun.csv/.mat、pairwise.csv/.mat：同状态配对比较。
+surrogate_quality_main_audit.csv：A0最终误差、主UFE/LFE、隔离检查与旁路开销。
+surrogate_quality_results.mat：全部汇总；逐状态MAT保留模型、样本与公共候选。
+figures目录保存PNG及可直接打开的MATLAB FIG。
+
+完成后可做不增加任何真实评价的全量核对与可靠下层解敏感性分析：
+    auditStandaloneSurrogateQuality('上面的完整结果目录')
+输出validation.mat、findings.txt、pairwise_adjusted.csv及reliable_pairs.csv，
+分别保留全量记录的运行级比较和双方下层精度均达标的同状态子集。
+
+所有比例都保存计数与分母：全部时序机会、样本足够机会、有效真实预测次数，
+以及双方/三种局部模型共同有效次数分别统计。QP原始失败和仅局部区域失败
+分别提供救援统计；球外原始QP的频率、真实F、胜出与父代率均单独保留。
+单次运行是推断统计单位，不将代数视为独立重复。
+本实验只有同一个A0主优化轨迹，不能从旁路结果推断三个独立算法的最终收敛加速。
