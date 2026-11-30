@@ -55,6 +55,8 @@ results_standalone_surrogate_quality/
 results_standalone_surrogate_quality_tests/
 results_surrogate_history_selection/
 results_surrogate_history_selection_tests/
+results_kriging_taylor_replay/
+results_kriging_taylor_tests/
 results_population_detail/
 results_prediction_comparison(1)/
 outputs/
