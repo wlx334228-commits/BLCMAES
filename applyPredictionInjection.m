@@ -37,6 +37,33 @@ if ~options.enabled || generation <= options.startGeneration || ...
     return;
 end
 
+if strcmp(options.candidatePolicy,'surrogate_direct')
+    points = state.pending.model.points;
+    count = size(points,1);
+    assert(count >= 1 && count <= options.predictionInjectCount && ...
+        all(isfinite(points),'all') && all(points>=BI.u_lb & points<=BI.u_ub,'all'));
+    % Keep the highest-ranked model point in the last slot, even when fewer
+    % than the permitted number of other distinct candidates were found.
+    slots = populationSize:-1:(populationSize-count+1);
+    upper(slots,:) = points;
+    entry.source_labels(slots) = {'predicted_direct'};
+    entry.direct_index = slots(1);
+    entry.x_pred_requested = points(1,:);
+    entry.x_pred_actual = points(1,:);
+    entry.predicted_UF_by_model = state.pending.model.predictedUF;
+    entry.prediction_valid_used = true;
+    entry.prediction_source_generation = state.pending.source_generation;
+    entry.injection_reason = 'surrogate_points_injected';
+    entry.injected_indices = slots;
+    entry.injected_count = count;
+    entry.effective_injected_count = count;
+    entry.normal_sample_count = populationSize-count;
+    entry.upper_after_injection = upper;
+    entry.lower_after_injection = lower;
+    entry.joint_after_injection = [upper,lower];
+    return;
+end
+
 xPredRequested = state.pending.x_pred;
 if ~isreal(xPredRequested) || numel(xPredRequested) ~= BI.u_dim || ...
         any(~isfinite(xPredRequested))

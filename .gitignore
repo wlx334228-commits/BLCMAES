@@ -60,3 +60,5 @@ results_kriging_taylor_tests/
 results_population_detail/
 results_prediction_comparison(1)/
 outputs/
+
+results_nonlinear_direct_injection/

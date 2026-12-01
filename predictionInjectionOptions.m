@@ -110,7 +110,7 @@ if any(strcmp(options.mode,{'B1','B2'})) && ...
 end
 options.usesDirectPrediction = options.enabled && ...
     any(strcmp(options.candidatePolicy, ...
-        {'direct_plus_auxiliary','sequential_quadratic'}));
+        {'direct_plus_auxiliary','sequential_quadratic','surrogate_direct'}));
 options.usesAuxiliary = options.enabled && ...
     (strcmp(options.candidatePolicy,'auxiliary_only') || ...
      (strcmp(options.candidatePolicy,'direct_plus_auxiliary') && ...
@@ -266,6 +266,12 @@ if options.usesPrediction || options.logEnabled
              '(5+5), or (10+10).']);
     end
 end
+isNonlinear = ismember(options.predictionModelType,{'rbf','kriging'});
+if isNonlinear || strcmp(options.candidatePolicy,'surrogate_direct')
+    assert(isNonlinear && strcmp(options.candidatePolicy,'surrogate_direct') && ...
+        ismember(options.predictionInjectCount,[1 3]) && ~options.rlEnabled, ...
+        'Nonlinear injection requires one model, one or three direct slots and no RL.');
+end
 if strcmp(options.candidatePolicy,'sequential_quadratic')
     assert(options.predictionInjectCount == 2 && BI.u_dim == 2 && ...
         strcmp(options.predictionModelType,'quadratic') && ~options.rlEnabled, ...
@@ -286,6 +292,8 @@ modelType = lower(strtrim(modelType));
 switch modelType
     case {'quadratic','quad','q'}
         modelType = 'quadratic';
+    case {'rbf','kriging'}
+        % One data-only nonlinear model per generation.
     case {'neural_mlp','neural','mlp','nn'}
         modelType = 'neural_mlp';
     otherwise
@@ -349,8 +357,8 @@ switch policy
         policy = 'direct_plus_auxiliary';
     case {'auxiliary_only','aux_only'}
         policy = 'auxiliary_only';
-    case 'sequential_quadratic'
-        policy = 'sequential_quadratic';
+    case {'sequential_quadratic','surrogate_direct'}
+        % These policies inject only direct predictions.
     otherwise
         error('BLCMAES:PredictionInjectionOption', ...
             ['candidatePolicy must be ''direct_plus_auxiliary'' or ' ...

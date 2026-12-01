@@ -8,7 +8,11 @@ function model = fitLocalUpperPredictionModel( ...
 if nargin < 6, modelStream = []; end
 switch options.predictionModelType
     case 'quadratic'
+        if isfield(BI,'measureSurrogateRuntime'), clock=tic; end
         model = fitLocalUpperQuadratic(history,meanBefore,generation,options);
+        if isfield(BI,'measureSurrogateRuntime'), model.fitSeconds=toc(clock); end
+    case {'rbf','kriging'}
+        model = fitInjectionSurrogateFromArchive(history,meanBefore,generation,BI,options);
     case 'neural_mlp'
         model = fitLocalUpperNeuralMLP(history,meanBefore,generation, ...
             BI,options,modelStream);
