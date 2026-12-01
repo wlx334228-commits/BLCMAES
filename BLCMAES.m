@@ -244,6 +244,7 @@ for iter = firstIteration : maxIter
             end
         end
     end
+    if isfield(BI,'recordStartStudy'), startStudyLFE=llFunctionEvaluations; end
     % lower level search
     for i = 1 : CMA.lambda
         [POP(i).LX,POP(i).LF,POP(i).LC,POP(i).RF] = lowerLevelSearch( ...
@@ -265,6 +266,11 @@ for iter = firstIteration : maxIter
     end
     if modelQualityCapture.enabled
         modelQualityNormalPopulation = POP;
+    end
+    if isfield(BI,'recordStartStudy')
+        injectionPredictionEntry.raw_LF=[POP.LF]';
+        injectionPredictionEntry.raw_RF=[POP.RF]';
+        injectionPredictionEntry.raw_LFE=diff([startStudyLFE,[POP.LFEs]])';
     end
     % fitness assignment && refinement
     POP = assignUpperFitness(POP,BI);
@@ -320,6 +326,13 @@ for iter = firstIteration : maxIter
         injectionPredictionEntry.population_refinement_UF = bestIndv.UF;
         injectionPredictionEntry.population_refinement_UFE = ...
             ulFunctionEvaluations;
+    end
+    if isfield(BI,'recordStartStudy')
+        injectionPredictionEntry.post_LF=[POP.LF]';
+        injectionPredictionEntry.post_RF=[POP.RF]';
+        injectionPredictionEntry.refinement_LFE=llFunctionEvaluations-POP(end).LFEs;
+        injectionPredictionEntry.refinement_target=0;
+        if refineBest, injectionPredictionEntry.refinement_target=bestIdx; end
     end
     % re-assign fitness
     POP = assignUpperFitness(POP,BI);

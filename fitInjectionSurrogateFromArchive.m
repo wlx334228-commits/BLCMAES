@@ -15,7 +15,14 @@ region=struct('scale',selection.physical_distance_max,'radius',1, ...
     'lower',BI.u_lb,'upper',BI.u_ub);
 seed=options.randomSeed;
 if isnan(seed), seed=0; end
+context=struct();
+if isfield(BI,'rbfStartStrategy')
+    current=archive(archive(:,1)==generation & archive(:,2)<=8,:);
+    [~,i]=max(current(:,end)); [~,j]=max(UF);
+    context=struct('strategy',BI.rbfStartStrategy,'populationBest',current(i,3:end-1), ...
+        'trainingBest',X(j,:),'reference',reference,'scale',region.scale);
+end
 model=generateNonlinearInjectionCandidates(X,UF,reference,region,options.predictionModelType, ...
-    options.predictionInjectCount,mod(seed+104729*generation,2^32-1));
+    options.predictionInjectCount,mod(seed+104729*generation,2^32-1),context);
 model.selectedSamples=archive(selection.source_indices,:);
 end
