@@ -16,7 +16,11 @@ region=struct('scale',selection.physical_distance_max,'radius',1, ...
 seed=options.randomSeed;
 if isnan(seed), seed=0; end
 context=struct();
-if isfield(BI,'rbfStartStrategy')
+if isfield(BI,'rbfStartStrategy') && strcmp(BI.rbfStartStrategy,'historical_means')
+    assert(strcmp(options.predictionModelType,'rbf') && options.predictionInjectCount==1);
+    assert(size(BI.upperMeanHistory,1)==generation && isequal(BI.upperMeanHistory(end,:),reference));
+    context=struct('strategy',"historical_means",'meanHistory',BI.upperMeanHistory);
+elseif isfield(BI,'rbfStartStrategy')
     current=archive(archive(:,1)==generation & archive(:,2)<=8,:);
     [~,i]=max(current(:,end)); [~,j]=max(UF);
     context=struct('strategy',BI.rbfStartStrategy,'populationBest',current(i,3:end-1), ...

@@ -111,6 +111,11 @@ if options.usesPrediction
         state.history = state.history(state.history(:,1) >= ...
             generation-options.historyGenerations+1,:);
     end
+    if isfield(BI,'rbfStartStrategy') && strcmp(BI.rbfStartStrategy,'historical_means')
+        % This trajectory survives eviction from the ten-generation UF archive.
+        state.upperMeanHistory(generation,:) = samplingMean(1:BI.u_dim);
+        BI.upperMeanHistory = state.upperMeanHistory;
+    end
     model = fitLocalUpperPredictionModel(state.history, ...
         samplingMean(1:BI.u_dim),generation,BI,options,state.modelStream);
     state.pending = struct('valid',model.valid,'x_pred',model.x_pred, ...

@@ -10,12 +10,22 @@ end
 if detailed, selectionClock=tic; end
 out.surrogateEvaluations=numel(values);
 [~,order]=sort(values);
-[locations,source,knowledge]=selectRbfDescentStarts(pool,values,order,p,context,lo,hi,radius);
+requiredStarts=p.startCount;
+if detailed && strcmp(context.strategy,'historical_means')
+    [locations,gen,status]=selectHistoricalMeanStarts(context.meanHistory,reference,scale,region);
+    out.meanStartGenerations=gen;
+    out.meanStartStatus=status;
+    requiredStarts=1;
+    source=repmat("historical_mean",numel(gen),1);
+else
+    [locations,source,knowledge]=selectRbfDescentStarts(pool,values,order,p,context,lo,hi,radius);
+    if detailed, out.knowledge=knowledge; end
+end
 if detailed
-    out.knowledge=knowledge; out.poolSeconds=poolSeconds;
+    out.poolSeconds=poolSeconds;
     out.selectionSeconds=toc(selectionClock); out.descentSeconds=0;
 end
-if size(locations,1)<p.startCount
+if size(locations,1)<requiredStarts
     out.reason='insufficient_distinct_starts'; out.searchSeconds=poolSeconds+toc(clock); return
 end
 for j=1:size(locations,1)
