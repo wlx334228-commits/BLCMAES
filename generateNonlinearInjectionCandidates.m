@@ -15,14 +15,16 @@ if ~isfinite(scale)||scale<=p.minScaleRelative*max(1,norm(reference))
     out.reason='degenerate_coordinate_scale'; return;
 end
 if std(UF)<=eps(max(1,max(abs(UF)))), out.reason='degenerate_response_scale'; return; end
-clock=tic; m=fitInjectionResponse(X,UF,reference,scale,kind,seed); out.fitSeconds=toc(clock);
+if nargin<8, context=struct(); end
+record=isfield(context,'saveResponse') && context.saveResponse;
+clock=tic; m=fitInjectionResponse(X,UF,reference,scale,kind,seed,record); out.fitSeconds=toc(clock);
+if record, out.response=m; end
 out.fitValid=m.valid;
 if ~m.valid, out.reason=m.reason; return; end
 poolClock=tic;
 lo=(region.lower-reference)/scale; hi=(region.upper-reference)/scale;
 pool=rbfStartCandidatePool(d,lo,hi,radius,p.candidateCount,seed);
 values=nonlinearInjectionResponse(m,pool); poolSeconds=toc(poolClock);
-if nargin<8, context=struct(); end
 context.limit=limit;
 out=searchInjectionResponse(out,m,region,p,pool,values,poolSeconds,context);
 end

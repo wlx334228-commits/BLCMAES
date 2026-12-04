@@ -8,10 +8,20 @@ if ~options.useAllHistory
     eligible=eligible & history(:,1)>generation-options.historyGenerations;
 end
 archive=history(eligible,:);
+strategy='S1'; study=isfield(BI,'rbfHistorySelection');
+if study, strategy=BI.rbfHistorySelection; timer=tic; end
 [X,UF,selection]=selectSurrogateHistorySamples(archive(:,3:end-1),archive(:,end), ...
-    reference,1,options.sampleCount,'S1',archive(:,1:2));
+    reference,1,options.sampleCount,strategy,archive(:,1:2));
 if isempty(UF), model.reason='insufficient_samples'; return; end
-region=struct('scale',selection.physical_distance_max,'radius',1, ...
+scale=selection.physical_distance_max;
+if study
+    [found,idx]=ismember(selection.pool_ids(1:options.sampleCount,:),archive(:,1:2),'rows');
+    assert(all(found));
+    scale=max(vecnorm(archive(idx,3:end-1)-reference,2,2));
+    commonFScale=std(archive(idx,end));
+    selectionSeconds=toc(timer);
+end
+region=struct('scale',scale,'radius',1, ...
     'lower',BI.u_lb,'upper',BI.u_ub);
 seed=options.randomSeed;
 if isnan(seed), seed=0; end
@@ -26,7 +36,13 @@ elseif isfield(BI,'rbfStartStrategy')
     context=struct('strategy',BI.rbfStartStrategy,'populationBest',current(i,3:end-1), ...
         'trainingBest',X(j,:),'reference',reference,'scale',region.scale);
 end
+if study, context.saveResponse=true; end
 model=generateNonlinearInjectionCandidates(X,UF,reference,region,options.predictionModelType, ...
     options.predictionInjectCount,mod(seed+104729*generation,2^32-1),context);
+if study
+    model.selection=selection;
+    model.historySelectionSeconds=selectionSeconds;
+    model.commonFScale=commonFScale;
+end
 model.selectedSamples=archive(selection.source_indices,:);
 end

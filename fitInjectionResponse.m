@@ -1,4 +1,4 @@
-function model=fitInjectionResponse(X,UF,reference,scale,kind,seed)
+function model=fitInjectionResponse(X,UF,reference,scale,kind,seed,record)
 o=krigingTaylorOptions;
 F=-UF(:); norms=struct('reference',reference,'scale',scale,'FMean',mean(F),'FScale',std(F));
 if strcmp(kind,'kriging')
@@ -14,6 +14,7 @@ offset=reshape(Z,[],1,size(Z,2))-reshape(Z,1,[],size(Z,2));
 K=sum(offset.^2,3).^(3/2); N=null(P'); projected=N'*K*N;
 lambda=o.ridgeRelative*max(1,norm(projected,2));
 system=(projected+projected')/2+lambda*eye(size(projected));
+if nargin>=7 && record, model.condition=cond(system); end
 model.weights=N*(system\(N'*y));
 model.beta=P\(y-(K+lambda*eye(size(K)))*model.weights);
 model.valid=all(isfinite([model.weights;model.beta])) && ...

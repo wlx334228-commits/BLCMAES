@@ -56,6 +56,12 @@ entry.LFE_total = LFE;
 entry.elite_after_refinement_joint = [elite.UX,elite.LX];
 entry.elite_after_refinement_UF = elite.UF;
 entry.external_refinement_upper_evaluated = ~isempty(extraRefinedElite);
+if isfield(BI,'rbfHistorySelection')
+    entry.external_LF=NaN; entry.external_RF=NaN;
+    if ~isempty(extraRefinedElite)
+        entry.external_LF=extraRefinedElite.LF; entry.external_RF=extraRefinedElite.RF;
+    end
+end
 if ~isempty(extraRefinedElite)
     entry.external_refinement_joint = [extraRefinedElite.UX,extraRefinedElite.LX];
     entry.external_refinement_UF = extraRefinedElite.UF;

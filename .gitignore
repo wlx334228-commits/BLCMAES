@@ -66,3 +66,5 @@ results_nonlinear_direct_injection/
 results_rbf_start_strategies/
 
 results_historical_mean_injection/
+
+results_rbf_training_selection/
