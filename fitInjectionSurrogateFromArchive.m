@@ -8,6 +8,12 @@ if ~options.useAllHistory
     eligible=eligible & history(:,1)>generation-options.historyGenerations;
 end
 archive=history(eligible,:);
+if isfield(BI,'rbfCooperation')
+    seed=mod(options.randomSeed+104729*generation,2^32-1);
+    model=generateCooperativeRbf(archive,reference,BI.u_lb,BI.u_ub, ...
+        options.sampleCount,seed,BI.rbfCooperation.strategies,BI.rbfCooperation.limits);
+    return
+end
 strategy='S1'; study=isfield(BI,'rbfHistorySelection');
 if study, strategy=BI.rbfHistorySelection; timer=tic; end
 [X,UF,selection]=selectSurrogateHistorySamples(archive(:,3:end-1),archive(:,end), ...

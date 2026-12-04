@@ -23,7 +23,11 @@ out.fitValid=m.valid;
 if ~m.valid, out.reason=m.reason; return; end
 poolClock=tic;
 lo=(region.lower-reference)/scale; hi=(region.upper-reference)/scale;
-pool=rbfStartCandidatePool(d,lo,hi,radius,p.candidateCount,seed);
+if isfield(context,'sharedPool')
+    pool=context.sharedPool;
+else
+    pool=rbfStartCandidatePool(d,lo,hi,radius,p.candidateCount,seed);
+end
 values=nonlinearInjectionResponse(m,pool); poolSeconds=toc(poolClock);
 context.limit=limit;
 out=searchInjectionResponse(out,m,region,p,pool,values,poolSeconds,context);
