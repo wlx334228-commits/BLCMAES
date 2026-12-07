@@ -6,7 +6,8 @@ out=struct('modelType','rbf','valid',false,'fitValid',false,'reason','insufficie
     'x_pred',nan(size(ref)),'predictedUF',NaN,'points',zeros(0,dim),'valuesF',[], ...
     'fitSeconds',0,'searchSeconds',0,'surrogateEvaluations',0,'starts',[], ...
     'acceptedStarts',[],'distinctCount',0,'mergedPairs',0,'convergedPairs',0, ...
-    'reference',ref,'scale',NaN,'seed',seed,'componentIndex',[],'components',{{}},'sharedPool',[]);
+    'reference',ref,'scale',NaN,'seed',seed,'componentIndex',[],'componentRank',[], ...
+    'components',{{}},'sharedPool',[]);
 X=archive(:,3:end-1);UF=archive(:,end);ids=archive(:,1:2);
 clock=tic;
 [~,~,base]=selectSurrogateHistorySamples(X,UF,ref,1,K,'S1',ids);
@@ -41,6 +42,7 @@ for k=1:numel(strategies)
         if keepCooperativeRbfPoint(out.points,m.points(j,:),scale,m.dedupRadius)
             out.points(end+1,:)=m.points(j,:);out.valuesF(end+1,1)=m.valuesF(j);
             out.acceptedStarts(end+1)=offset+m.acceptedStarts(j);out.componentIndex(end+1)=k;
+            out.componentRank(end+1)=j;
         end
     end
 end
