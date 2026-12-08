@@ -122,8 +122,13 @@ if options.usesPrediction
         state.upperMeanHistory(generation,:) = samplingMean(1:BI.u_dim);
         BI.upperMeanHistory = state.upperMeanHistory;
     end
-    model = fitLocalUpperPredictionModel(state.history, ...
-        samplingMean(1:BI.u_dim),generation,BI,options,state.modelStream);
+    if isfield(BI,'centerStudy') && generation>=options.startGeneration
+        model=fitCenteredRbf(state.history,samplingMean(1:BI.u_dim), ...
+            POP(bestIndex).UX,generation,BI,options);
+    else
+        model = fitLocalUpperPredictionModel(state.history, ...
+            samplingMean(1:BI.u_dim),generation,BI,options,state.modelStream);
+    end
     state.pending = struct('valid',model.valid,'x_pred',model.x_pred, ...
         'source_generation',generation,'model',model);
     entry.next_prediction_valid = model.valid;
