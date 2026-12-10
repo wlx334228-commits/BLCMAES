@@ -485,6 +485,11 @@ for iter = firstIteration : maxIter
     end
 end
 
+if isfield(BI,'upperWeightAlpha')
+    ins.upperRecombination = struct('weights',CMA.weights,'mu',CMA.mu,'lambda',CMA.lambda, ...
+        'alpha',BI.upperWeightAlpha,'mueff',CMA.mueff,'cc',CMA.cc,'cs',CMA.cs, ...
+        'c1',CMA.c1,'cmu',CMA.cmu,'damps',CMA.damps);
+end
 ins.UF = elite.UF;
 ins.LF = elite.LF;
 ins.UX = elite.UX;
@@ -694,6 +699,13 @@ CMA.sigma = 0.3*median(BI.xrange(2,:)-BI.xrange(1,:));
 CMA.mu = floor(CMA.lambda/2);
 CMA.weights = log(CMA.mu+1/2)-log(1:CMA.mu);
 CMA.weights = CMA.weights/sum(CMA.weights);
+if isfield(BI,'upperWeightAlpha')
+    alpha = BI.upperWeightAlpha;
+    validateattributes(alpha,{'numeric'},{'scalar','real','finite','>=',0,'<=',1});
+    if alpha > 0
+        CMA.weights = (1-alpha)*CMA.weights + alpha/CMA.mu;
+    end
+end
 CMA.mueff=sum(CMA.weights)^2/sum(CMA.weights.^2);
 CMA.cc = (4+CMA.mueff/BI.dim) / (BI.dim+4 + 2*CMA.mueff/BI.dim);
 CMA.cs = (CMA.mueff+2) / (BI.dim+CMA.mueff+5);
