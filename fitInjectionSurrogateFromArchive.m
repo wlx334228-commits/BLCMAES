@@ -16,9 +16,15 @@ if isfield(BI,'rbfCooperation')
 end
 strategy='S1'; study=isfield(BI,'rbfHistorySelection');
 if study, strategy=BI.rbfHistorySelection; timer=tic; end
+if startsWith(strategy,'F')
+    assert(options.sampleCount==40 && options.historyGenerations==10);
+    [X,UF,selection]=selectGenerationHistory(archive,reference,generation,strategy,options.randomSeed);
+    if isempty(UF),model.reason=selection.reason;return;end
+else
 [X,UF,selection]=selectSurrogateHistorySamples(archive(:,3:end-1),archive(:,end), ...
     reference,1,options.sampleCount,strategy,archive(:,1:2));
 if isempty(UF), model.reason='insufficient_samples'; return; end
+end
 scale=selection.physical_distance_max;
 if study
     [found,idx]=ismember(selection.pool_ids(1:options.sampleCount,:),archive(:,1:2),'rows');
