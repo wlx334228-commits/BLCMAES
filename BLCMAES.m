@@ -89,6 +89,8 @@ if generationDiagnostic.enabled
     generationDiagnostic = appendInitialGenerationDiagnostic( ...
         generationDiagnostic, CMA, ulFunctionEvaluations, llFunctionEvaluations);
 end
+fixedUpperBudget = isfield(BI,'fixedUpperBudget') && BI.fixedUpperBudget;
+budgetTail = [];
 maxIter = ceil(BI.UmaxFEs/CMA.lambda);
 ImprIter = ceil(BI.UmaxImprFEs/CMA.lambda);
 firstIteration = 1;
@@ -212,6 +214,30 @@ for iter = firstIteration : maxIter
         % sequence is changed here.
         injectionPredictionEntry.UFE_before_sampling = ulFunctionEvaluations;
         injectionPredictionEntry.LFE_before_sampling = llFunctionEvaluations;
+    end
+    if fixedUpperBudget && BI.UmaxFEs-ulFunctionEvaluations <= CMA.lambda
+        % Finish the common UFE budget in original slot order. No partial
+        % population is used for distribution updates or history fitting.
+        remaining = BI.UmaxFEs-ulFunctionEvaluations;
+        subset = repmat(struct('UX',[],'LX',[],'LF',[],'LC',[],'RF',[], ...
+            'UF',[],'UC',[],'UFEs',[],'LFEs',[],'fit',[]),remaining,1);
+        for j=1:remaining
+            q=subset(j); q.UX=sampledUpper(j,:);
+            [q.LX,q.LF,q.LC,q.RF]=lowerLevelSearch(q.UX,CMA,BI,[]);
+            [q.UF,q.UC]=UL_evaluate(q.UX,q.LX,BI.fn);
+            q.UFEs=ulFunctionEvaluations; q.LFEs=llFunctionEvaluations; subset(j)=q;
+        end
+        subset=assignUpperFitness(subset,BI);
+        candidates=find([subset.RF]);
+        if isempty(candidates), candidates=1:remaining; end
+        [~,j]=max([subset(candidates).fit]); winner=subset(candidates(j));
+        if upperLevelComparator(winner,elite,BI), elite=winner; end
+        elite.UFEs=ulFunctionEvaluations; elite.LFEs=llFunctionEvaluations;
+        budgetTail=struct('generation',iter,'population',subset,'CMA',CMA, ...
+            'slots',1:remaining,'source_labels',{injectionPredictionEntry.source_labels(1:remaining)}, ...
+            'injected_indices',intersect(injectionPredictionEntry.injected_indices,1:remaining,'stable'), ...
+            'elite',elite,'termination_reason','maximum_UFE');
+        break;
     end
     for i = 1 : CMA.lambda
         POP(i).UX = sampledUpper(i,:);
@@ -377,6 +403,9 @@ for iter = firstIteration : maxIter
     reachTheFlat = iter>ImprIter && abs(record(iter).UF-record(iter-ImprIter+1).UF)/(abs(record(1).UF)+abs(record(iter).UF)) < BI.u_ftol; 
     reachTheFlat = reachTheFlat && abs(record(iter).UF-record(iter-ImprIter+1).UF) < BI.u_ftol;
     
+    if fixedUpperBudget
+        reachTheTarget_b=false; reachTheTarget_e=false; reachTheFlat=false;
+    end
     standardTermination = reachTheTarget_b || reachTheTarget_e || ...
         reachTheMaxFEs || reachTheFlat;
     % A continuation branch is a fixed-horizon diagnostic, not a new
@@ -485,6 +514,9 @@ for iter = firstIteration : maxIter
     end
 end
 
+if fixedUpperBudget
+    ins.budgetTail=budgetTail;
+end
 if isfield(BI,'upperWeightAlpha')
     ins.upperRecombination = struct('weights',CMA.weights,'mu',CMA.mu,'lambda',CMA.lambda, ...
         'alpha',BI.upperWeightAlpha,'mueff',CMA.mueff,'cc',CMA.cc,'cs',CMA.cs, ...
