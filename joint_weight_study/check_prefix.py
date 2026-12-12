@@ -22,5 +22,6 @@ for s in range(1,9):
             result.append((s,r,name,k,same))
 out=pd.DataFrame(result,columns=['SMD','run_no','variant','compared_generations','identical'])
 out.to_csv(root/'prefix_verification.csv',index=False)
-assert len(out)==960 and out.identical.all(),out[~out.identical]
+expected_variants=int(sys.argv[2]) if len(sys.argv)>2 else 6
+assert len(out)==8*20*expected_variants and out.identical.all(),out[~out.identical]
 print('Verified',len(out),'paired trajectories and',out.compared_generations.sum(),'generation-end incumbents and counters.')

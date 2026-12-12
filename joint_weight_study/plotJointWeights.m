@@ -1,6 +1,8 @@
-function plotJointWeights(root)
+function plotJointWeights(root,V,suffix)
 if nargin<1,root='results_joint_weights';end
-V=["A0","G1","G2","D3","H1","H2"];colors=lines(6);
+if nargin<2,V=["A0","G1","G2","D3","H1","H2"];end
+if nargin<3,suffix="";end
+colors=lines(numel(V));
 for mode=["early","fixed"]
     src=fullfile(root,mode,'analysis');
     c=readtable(fullfile(src,'convergence.csv'),'TextType','string');
@@ -21,7 +23,7 @@ for mode=["early","fixed"]
         end
         if mode=="early",name="原早停";else,name="固定预算";end
         sgtitle(name+" · 20 个种子均有记录的预算区间｜终值误差中位数，显示下限 1e-16");
-        exportgraphics(f,fullfile(src,"convergence_"+b+".png"),'Resolution',130);close(f);
+        exportgraphics(f,fullfile(src,"convergence_"+b+suffix+".png"),'Resolution',130);close(f);
     end
 end
 end
