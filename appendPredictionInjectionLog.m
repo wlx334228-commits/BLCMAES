@@ -54,6 +54,10 @@ if updateApplied
         end
     end
 end
+if ~updateApplied && isfield(state,'spaceTree')
+    % The full archive is needed once, at termination, not once per log entry.
+    entry.next_prediction_model.finalTree=state.spaceTree;
+end
 if isempty(state.log)
     state.log = entry;
 else

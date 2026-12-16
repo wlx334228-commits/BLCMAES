@@ -102,7 +102,17 @@ if options.rlEnabled
     entry.rl_actor_parameters_after = rlUpdate.actor_parameters_after;
 end
 
-if options.usesPrediction
+if isfield(BI,'i2')
+    if ~isfield(state,'spaceTree'), state.spaceTree=[]; end
+    [state.spaceTree,model]=updateI2Tree(state.spaceTree,entry,samplingMean(1:BI.u_dim), ...
+        generation,BI.u_lb,BI.u_ub,BI.i2,options);
+    state.pending=struct('valid',model.valid,'x_pred',model.x_pred, ...
+        'source_generation',generation,'model',model);
+    entry.next_prediction_valid=model.valid;
+    entry.next_prediction_reason=model.reason;
+    entry.next_x_pred=model.x_pred;
+    entry.next_prediction_model=model;
+elseif options.usesPrediction
     historyColumns = BI.u_dim + 3;
     rows = zeros(numel(POP),historyColumns);
     for i = 1:numel(POP)

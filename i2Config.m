@@ -1,0 +1,6 @@
+function c=i2Config()
+% Tree thresholds and direct injection settings. A1 supplies the numerical guards.
+c=struct('warmup',10,'window',10,'eliteFraction',.25,'minRecent',8,'minQuality',.25, ...
+    'minParent',40,'minChild',20,'minGain',.03,'checkEvery',8,'maxDepth',2, ...
+    'maxLeaves',4,'minTraining',20,'maxTraining',40,'maxPoints',2,'dedup',.01);
+end
