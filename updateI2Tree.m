@@ -9,13 +9,21 @@ if isempty(tree)
     tree.label=[]; tree.source={}; tree.region=[]; tree.valid=[];
 end
 n=numel(e.population_UF);
+allowCrossLeaf=isfield(c,'allowCrossLeaf') && c.allowCrossLeaf;
 ids=numel(tree.UF)+(1:n)';
 tree.X(ids,:)=e.joint_for_cma_update(:,1:dim);
 tree.L(ids,:)=e.joint_for_cma_update(:,dim+1:end);
 tree.UF(ids,1)=e.population_UF;
 tree.fit(ids,1)=e.population_fit;
 tree.rank(ids,1)=e.fitness_rank;
-tree.label(ids,1)=e.fitness_rank<=floor(n*c.eliteFraction);
+if isfield(c,'useParentLabels') && c.useParentLabels
+    % Same post-refinement fitness order as updateCMAES, including ties.
+    % The last generation is ranked too but its model is never injected.
+    assert(e.tree_parent_count/n==c.minQuality,'Mismatched parent fraction and quality threshold.');
+    tree.label(ids,1)=e.fitness_rank<=e.tree_parent_count;
+else
+    tree.label(ids,1)=e.fitness_rank<=floor(n*c.eliteFraction);
+end
 tree.generation(ids,1)=t;
 tree.slot(ids,1)=(1:n)';
 tree.source(ids,1)=e.source_labels(:);
@@ -70,6 +78,7 @@ snapshot=rmfield(nodes,'ids');
 m=struct('valid',false,'reason','warmup','x_pred',nan(1,dim),'predictedUF',NaN, ...
     'points',zeros(0,dim),'regions',[],'nodes',snapshot,'splits',splits,'center',center, ...
     'treeSeconds',toc(timer),'fitSeconds',0,'leaves',[],'scale',NaN);
+if allowCrossLeaf,m.destinationRegions=[];end
 if t<c.warmup,return;end
 % Same common scalar as A1's nearest-neighbour coordinates for cross-leaf distances.
 dist=sort(vecnorm(tree.X(logical(tree.valid),:)-center,2,2));
@@ -107,7 +116,7 @@ for j=leaves(order(:)')
                 r.reason='nonfinite_prediction_value';
             elseif any(x<lb | x>ub)
                 r.reason='outside_problem';
-            elseif route(nodes,x)~=j
+            elseif ~allowCrossLeaf && route(nodes,x)~=j
                 r.reason='outside_leaf';
             else
                 r.valid=true;
@@ -118,6 +127,10 @@ for j=leaves(order(:)')
                 else
                     m.points(end+1,:)=x;
                     m.regions(end+1)=j;
+                    % Use the source generation's partition for both IDs.
+                    if allowCrossLeaf
+                        m.destinationRegions(end+1)=route(nodes,x);
+                    end
                     r.selected=true;
                     if ~m.valid
                         m.valid=true;m.reason='valid';m.x_pred=x;m.predictedUF=q.predictedUF;

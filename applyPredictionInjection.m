@@ -27,6 +27,9 @@ if strcmp(options.candidatePolicy,'sequential_quadratic')
     return;
 end
 entry = createEntry(CMA,rawUpper,rawLower,generation,BI,options);
+if isfield(BI,'i2') && isfield(BI.i2,'useParentLabels') && BI.i2.useParentLabels
+    entry.tree_parent_count=CMA.mu;
+end
 
 if ~options.enabled || generation <= options.startGeneration || ...
         ~state.pending.valid
