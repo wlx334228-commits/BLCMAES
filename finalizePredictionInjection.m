@@ -102,9 +102,12 @@ if options.rlEnabled
     entry.rl_actor_parameters_after = rlUpdate.actor_parameters_after;
 end
 
-if isfield(BI,'i2') || isfield(BI,'i7')
+if isfield(BI,'i2') || isfield(BI,'i7') || isfield(BI,'i10')
     if ~isfield(state,'spaceTree'), state.spaceTree=[]; end
-    if isfield(BI,'i7')
+    if isfield(BI,'i10')
+        [state.spaceTree,model]=updateI10Regions(state.spaceTree,entry,extraRefinedElite, ...
+            samplingMean(1:BI.u_dim),generation,BI.u_lb,BI.u_ub,BI.i10,options);
+    elseif isfield(BI,'i7')
         [state.spaceTree,model]=updateI7Regions(state.spaceTree,entry,extraRefinedElite, ...
             samplingMean(1:BI.u_dim),generation,BI.u_lb,BI.u_ub,BI.i7,options);
     else
